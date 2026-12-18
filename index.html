@@ -3,34 +3,43 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>The Lost Kingdom</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Lost Kingdom 2.0</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial}
-#info{position:absolute;top:12px;left:12px;color:white;
-background:#102c40cc;padding:12px;border-radius:12px;
-font-size:14px;z-index:2}
-#controls{position:absolute;bottom:22px;left:0;width:100%;
-display:flex;justify-content:space-between;padding:0 25px;
-z-index:3;pointer-events:none}
-.pad{display:grid;grid-template-columns:55px 55px 55px;
-grid-template-rows:55px 55px;gap:5px;pointer-events:auto}
-button{border:1px solid #ffffff99;border-radius:14px;
-background:#153d58bb;color:white;font-size:25px;
-touch-action:none}
-button:active{background:#55aaff}
-#up{grid-column:2}#left{grid-column:1;grid-row:2}
+body{margin:0;overflow:hidden;background:#142b35;font-family:Arial}
+canvas{display:block}
+#hud{position:absolute;top:12px;left:12px;right:12px;
+color:white;background:#102b39dd;padding:12px;border-radius:13px;
+font-size:14px;pointer-events:none;z-index:2}
+#quest{color:#ffe68a;margin-top:6px}
+#message{position:absolute;top:105px;width:100%;text-align:center;
+color:white;font-weight:bold;text-shadow:1px 2px 4px black;
+pointer-events:none}
+#controls{position:absolute;bottom:22px;left:0;right:0;
+display:flex;justify-content:space-between;padding:0 18px;
+pointer-events:none}
+.pad{display:grid;grid-template-columns:54px 54px 54px;
+grid-template-rows:54px 54px;gap:5px;pointer-events:auto}
+button{background:#153d58cc;color:white;border:2px solid #ffffff88;
+border-radius:15px;font-size:24px;touch-action:none}
+button:active{background:#3985a9}
+#up{grid-column:2}
+#left{grid-column:1;grid-row:2}
 #down{grid-column:2;grid-row:2}
 #right{grid-column:3;grid-row:2}
-#hint{position:absolute;bottom:155px;left:0;width:100%;
-text-align:center;color:white;text-shadow:1px 2px 3px black;
-pointer-events:none}
+#hint{position:absolute;bottom:145px;width:100%;text-align:center;
+color:white;text-shadow:1px 2px 4px black;pointer-events:none}
 </style>
 </head>
 <body>
-<div id="info">🏰 THE LOST KINGDOM<br>Explore the fantasy world!</div>
-<div id="hint">Use the buttons to move</div>
+<div id="hud">
+🏰 THE LOST KINGDOM
+<div id="quest">Quest: Collect 5 magical crystals</div>
+<div id="score">💎 Crystals: 0 / 5</div>
+</div>
+<div id="message">Explore the Lost Kingdom!</div>
+<div id="hint">Use arrows to explore</div>
 <div id="controls">
 <div class="pad">
 <button id="up">▲</button>
@@ -45,109 +54,188 @@ import * as THREE from
 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x87ceeb);
-scene.fog=new THREE.Fog(0x87ceeb,35,100);
+scene.background=new THREE.Color(0x8ac9ed);
+scene.fog=new THREE.Fog(0x8ac9ed,45,105);
 
-const camera=new THREE.PerspectiveCamera(
-65,innerWidth/innerHeight,0.1,200);
+const camera=new THREE.PerspectiveCamera(65,
+innerWidth/innerHeight,.1,180);
 
 const renderer=new THREE.WebGLRenderer({antialias:false});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.shadowMap.enabled=false;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.3));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x567344,2));
-const sun=new THREE.DirectionalLight(0xffffff,2);
-sun.position.set(10,20,10);
+scene.add(new THREE.HemisphereLight(0xffffff,0x54704b,2.1));
+const sun=new THREE.DirectionalLight(0xffedcf,2.2);
+sun.position.set(-15,30,15);
 scene.add(sun);
 
-const grass=new THREE.Mesh(
-new THREE.PlaneGeometry(100,100),
-new THREE.MeshLambertMaterial({color:0x55a94c}));
-grass.rotation.x=-Math.PI/2;
-grass.position.y=-0.1;
-scene.add(grass);
-
+function material(color,extra={}) {
+return new THREE.MeshLambertMaterial({color,...extra});
+}
 function box(w,h,d,color,x,y,z){
-const m=new THREE.Mesh(
-new THREE.BoxGeometry(w,h,d),
-new THREE.MeshLambertMaterial({color}));
-m.position.set(x,y,z);
-scene.add(m);
-return m;
+const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color));
+m.position.set(x,y,z);scene.add(m);return m;
+}
+function sphere(r,color,x,y,z){
+const m=new THREE.Mesh(new THREE.SphereGeometry(r,8,7),material(color));
+m.position.set(x,y,z);scene.add(m);return m;
 }
 
+// Ground
+box(110,.3,110,0x55a64c,0,-.3,0);
+
+// Paths
+box(5,.04,75,0xb6a078,-8,-.12,-4);
+box(45,.04,4,0xb6a078,0,-.11,8);
+
+// River
+box(7,.08,100,0x268fbd,17,-.12,0);
+for(let i=0;i<12;i++){
+sphere(.3,0x85d8e8,14+Math.random()*6,.03,
+-45+Math.random()*90);
+}
+
+// Bridge
+box(11,.4,4,0x81512e,17,.35,-5);
+for(let x of [12,22]){
+for(let z of [-7,-3]){
+box(.3,1,.3,0x56351e,x,.7,z);
+}
+}
+
+// Trees
 function tree(x,z){
-const trunk=box(.5,2,.5,0x75421e,x,1,z);
+const trunk=box(.55,2,.55,0x75421e,x,1,z);
 const leaves=new THREE.Mesh(
-new THREE.ConeGeometry(1.6,3,7),
-new THREE.MeshLambertMaterial({color:0x176b35}));
-leaves.position.set(x,3.1,z);
-scene.add(leaves);
+new THREE.ConeGeometry(1.7,3.5,6),material(0x17683a));
+leaves.position.set(x,3.1,z);scene.add(leaves);
+sphere(.18,0x8ad75a,x-.5,2.9,z);
 }
-
-for(let i=0;i<55;i++){
-let x=(Math.random()-.5)*75;
-let z=(Math.random()-.5)*75;
-if(Math.abs(x)<7&&Math.abs(z)<7)continue;
+for(let i=0;i<90;i++){
+let x=(Math.random()-.5)*90;
+let z=(Math.random()-.5)*90;
+if(Math.abs(x+8)<9&&Math.abs(z+4)<14)continue;
+if(Math.abs(x-17)<7)continue;
 tree(x,z);
 }
 
 // Mountains
-for(let i=0;i<9;i++){
-const mountain=new THREE.Mesh(
-new THREE.ConeGeometry(5+Math.random()*4,
-9+Math.random()*8,6),
-new THREE.MeshLambertMaterial({color:0x718b83}));
-mountain.position.set((Math.random()-.5)*85,5,
--35-Math.random()*20);
-scene.add(mountain);
+for(let i=0;i<12;i++){
+const m=new THREE.Mesh(new THREE.ConeGeometry(
+6+Math.random()*4,13+Math.random()*9,6),
+material(0x718b87));
+m.position.set((Math.random()-.5)*100,6,
+-43-Math.random()*17);
+scene.add(m);
 }
 
-// Castle
-box(12,7,8,0xb5a28a,0,3.5,-23);
-for(let x of [-5,5]){
-for(let z of [-26,-20]){
-box(3,11,3,0x91806e,x,5.5,z);
+// Village houses
+function house(x,z,color){
+box(5,3.5,5,color,x,1.75,z);
 const roof=new THREE.Mesh(
-new THREE.ConeGeometry(2.5,3,4),
-new THREE.MeshLambertMaterial({color:0x8b2929}));
-roof.position.set(x,12.5,z);
+new THREE.ConeGeometry(4,3,4),
+material(0x803e30));
+roof.rotation.y=Math.PI/4;
+roof.position.set(x,4.8,z);
 scene.add(roof);
+box(1.1,2,.15,0x56351e,x,1,z-2.55);
+}
+house(-15,-5,0xe0bd87);
+house(-15,5,0xd7aa76);
+house(-24,0,0xc9c0a0);
+
+// Castle
+box(13,8,9,0xb9ad94,0,4,-34);
+for(const x of [-6,6]){
+for(const z of [-38,-30]){
+box(3,12,3,0x928775,x,6,z);
+const roof=new THREE.Mesh(
+new THREE.ConeGeometry(2.3,3,4),material(0x8a3030));
+roof.position.set(x,13.5,z);scene.add(roof);
 }}
-box(3,4,.5,0x493020,0,2,-18.8);
+box(3,4,.4,0x51301c,0,2,-29.4);
 
 // Player
 const player=new THREE.Group();
-const body=new THREE.Mesh(
-new THREE.BoxGeometry(1,1.5,.65),
-new THREE.MeshLambertMaterial({color:0x2856b0}));
-body.position.y=1.2;
+scene.add(player);
+
+const body=new THREE.Group();
 player.add(body);
 
-const head=new THREE.Mesh(
-new THREE.SphereGeometry(.42,10,8),
-new THREE.MeshLambertMaterial({color:0xffc18a}));
-head.position.y=2.2;
-player.add(head);
+const blue=material(0x244bba);
+const skin=material(0xffc28e);
+const dark=material(0x42372f);
 
-scene.add(player);
-player.position.set(0,0,5);
+const torso=new THREE.Mesh(new THREE.BoxGeometry(.85,1,.48),blue);
+torso.position.y=1.45;body.add(torso);
 
-// Movement
-const keys={up:false,down:false,left:false,right:false};
+const head=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),skin);
+head.position.y=2.25;body.add(head);
 
-for(const name of Object.keys(keys)){
-const button=document.getElementById(name);
-button.addEventListener('pointerdown',e=>{
-e.preventDefault();keys[name]=true;
-});
-button.addEventListener('pointerup',()=>keys[name]=false);
-button.addEventListener('pointerleave',()=>keys[name]=false);
-button.addEventListener('pointercancel',()=>keys[name]=false);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.36,8,6),dark);
+hair.scale.set(1,.48,1);
+hair.position.y=2.48;body.add(hair);
+
+const legs=[];
+const arms=[];
+for(let side of [-1,1]){
+const leg=new THREE.Group();
+leg.position.set(side*.23,.95,0);
+const l=new THREE.Mesh(new THREE.BoxGeometry(.27,.85,.3),
+material(0x303d62));
+l.position.y=-.42;leg.add(l);
+body.add(leg);legs.push(leg);
+
+const arm=new THREE.Group();
+arm.position.set(side*.52,1.8,0);
+const a=new THREE.Mesh(new THREE.BoxGeometry(.23,.75,.25),skin);
+a.position.y=-.36;arm.add(a);
+body.add(arm);arms.push(arm);
+}
+player.position.set(0,0,12);
+
+// Magical crystals
+const crystals=[];
+for(let i=0;i<5;i++){
+let x=[-20,-4,26,30,-25][i];
+let z=[-15,-23,15,-30,25][i];
+const gem=new THREE.Mesh(
+new THREE.OctahedronGeometry(.7),
+new THREE.MeshLambertMaterial({
+color:0x55eaff,emissive:0x1688bb,emissiveIntensity:.7
+}));
+gem.position.set(x,1.1,z);
+scene.add(gem);
+crystals.push(gem);
 }
 
+// Villagers
+for(let i=0;i<3;i++){
+let v=new THREE.Group();
+const shirt=new THREE.Mesh(
+new THREE.BoxGeometry(.65,1,.45),
+material([0xc34c37,0xd4bd39,0x8d61bb][i]));
+shirt.position.y=1;v.add(shirt);
+const face=new THREE.Mesh(
+new THREE.SphereGeometry(.28,8,7),skin);
+face.position.y=1.75;v.add(face);
+v.position.set(-11+i*3,0,-1+i*3);
+scene.add(v);
+}
+
+// Controls
+const keys={up:false,down:false,left:false,right:false};
+for(const n of Object.keys(keys)){
+const b=document.getElementById(n);
+b.addEventListener('pointerdown',e=>{
+e.preventDefault();keys[n]=true;b.setPointerCapture(e.pointerId);
+});
+b.addEventListener('pointerup',()=>keys[n]=false);
+b.addEventListener('pointercancel',()=>keys[n]=false);
+b.addEventListener('lostpointercapture',()=>keys[n]=false);
+}
 addEventListener('keydown',e=>{
 if(e.key==="ArrowUp"||e.key==="w")keys.up=true;
 if(e.key==="ArrowDown"||e.key==="s")keys.down=true;
@@ -161,11 +249,16 @@ if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;
 if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
 });
 
-camera.position.set(0,7,13);
-const offset=new THREE.Vector3(0,7,11);
+let collected=0,walk=0;
+const message=document.getElementById('message');
+const score=document.getElementById('score');
+const quest=document.getElementById('quest');
+const clock=new THREE.Clock();
 
 function animate(){
 requestAnimationFrame(animate);
+const dt=Math.min(clock.getDelta(),.05);
+const time=clock.elapsedTime;
 
 let dx=0,dz=0;
 if(keys.up)dz-=1;
@@ -173,18 +266,52 @@ if(keys.down)dz+=1;
 if(keys.left)dx-=1;
 if(keys.right)dx+=1;
 
-if(dx||dz){
+const moving=dx!==0||dz!==0;
+if(moving){
 const len=Math.hypot(dx,dz);
-player.position.x+=dx/len*.13;
-player.position.z+=dz/len*.13;
+dx/=len;dz/=len;
+player.position.x+=dx*7*dt;
+player.position.z+=dz*7*dt;
 player.rotation.y=Math.atan2(dx,dz);
+walk+=dt*10;
+}else{
+walk=0;
 }
-player.position.x=THREE.MathUtils.clamp(player.position.x,-45,45);
-player.position.z=THREE.MathUtils.clamp(player.position.z,-45,45);
 
-const target=player.position.clone().add(offset);
-camera.position.lerp(target,.08);
-camera.lookAt(player.position.x,1,player.position.z);
+player.position.x=THREE.MathUtils.clamp(player.position.x,-47,47);
+player.position.z=THREE.MathUtils.clamp(player.position.z,-47,47);
+
+legs.forEach((l,i)=>{
+l.rotation.x=moving?Math.sin(walk+i*Math.PI)*.55:0;
+});
+arms.forEach((a,i)=>{
+a.rotation.x=moving?-Math.sin(walk+i*Math.PI)*.4:0;
+});
+body.position.y=moving?Math.abs(Math.sin(walk))*.08:0;
+
+crystals.forEach((g,i)=>{
+if(!g.visible)return;
+g.rotation.y+=dt*1.5;
+g.position.y=1.1+Math.sin(time*2+i)*.15;
+if(player.position.distanceTo(g.position)<1.7){
+g.visible=false;collected++;
+score.textContent='💎 Crystals: '+collected+' / 5';
+if(collected===5){
+quest.textContent='Quest complete! You saved the kingdom!';
+message.textContent='🏆 QUEST COMPLETE! YOU ARE A HERO!';
+}else{
+message.textContent='✨ Magical crystal collected!';
+setTimeout(()=>{
+if(collected<5)message.textContent='Explore and find more crystals!';
+},1800);
+}
+}
+});
+
+const target=new THREE.Vector3(
+player.position.x,player.position.y+6,player.position.z+9);
+camera.position.lerp(target,.09);
+camera.lookAt(player.position.x,1.1,player.position.z);
 
 renderer.render(scene,camera);
 }
@@ -198,3 +325,4 @@ renderer.setSize(innerWidth,innerHeight);
 </script>
 </body>
 </html>
+
